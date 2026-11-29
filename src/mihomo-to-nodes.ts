@@ -12,6 +12,7 @@ function translateProxy(proxy: any): any | null {
 
   if (type === 'vmess') return translateVmess(proxy);
   if (type === 'vless') return translateVless(proxy);
+  if (type === 'ss' || type === 'shadowsocks') return translateShadowsocks(proxy);
   if (type === 'trojan') return translateTrojan(proxy);
   if (type === 'anytls') return translateAnytls(proxy);
   if (type === 'hysteria' || type === 'hysteria2' || type === 'hy2') return translateHysteria(proxy, type);
@@ -48,6 +49,20 @@ function translateVless(proxy: any): any {
   };
   addTls(outbound, proxy);
   addTransport(outbound, proxy);
+  clean(outbound);
+  return outbound;
+}
+
+function translateShadowsocks(proxy: any): any {
+  const method = proxy.cipher || proxy.method;
+  if (!method || proxy.password === undefined || proxy.password === null) return null;
+  const outbound = {
+    ...base(proxy, 'shadowsocks'),
+    method,
+    password: proxy.password,
+    plugin: proxy.plugin,
+    plugin_opts: proxy['plugin-opts'] || proxy.plugin_opts,
+  };
   clean(outbound);
   return outbound;
 }

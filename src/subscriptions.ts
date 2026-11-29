@@ -77,8 +77,30 @@ function outboundToUri(n: any): string {
   if (n.type === 'hysteria') return `hysteria://${encodeURIComponent(n.auth_str||n.auth||n.password||'')}@${host}:${port}?${q}#${tag}`;
   if (n.type === 'tuic') return `tuic://${encodeURIComponent(n.uuid||'')}:${encodeURIComponent(n.password||'')}@${host}:${port}?${q}#${tag}`;
   if (n.type === 'anytls') return `anytls://${encodeURIComponent(n.password||'')}@${host}:${port}?${q}#${tag}`;
-  if (n.type === 'shadowsocks') { const user=btoa(`${n.method}:${n.password}`).replace(/=+$/,''); return `ss://${user}@${host}:${port}#${tag}`; }
+  if (n.type === 'shadowsocks') {
+    const user = btoa(unescape(encodeURIComponent(`${n.method || n.cipher}:${n.password}`)))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+    const plugin = n.plugin ? serializeShadowsocksPlugin(n.plugin, n.plugin_opts || n['plugin-opts']) : '';
+    const pluginQuery = plugin ? `/?${new URLSearchParams({ plugin }).toString()}` : '';
+    return `ss://${user}@${host}:${port}${pluginQuery}#${tag}`;
+  }
   return '';
+}
+
+function serializeShadowsocksPlugin(name: string, options: any): string {
+  const parts = [name];
+  if (options && typeof options === 'object') {
+    for (const [key, value] of Object.entries(options)) {
+      if (value === undefined || value === null || value === false || value === '') continue;
+      if (value === true) parts.push(escapePluginOption(key));
+      else parts.push(`${escapePluginOption(key)}=${escapePluginOption(String(value))}`);
+    }
+  }
+  return parts.join(';');
+}
+
+function escapePluginOption(value: string): string {
+  return value.replace(/[\\;=:]/g, (char) => `\\${char}`);
 }
 
 function getEchConfig(ech: any): string {
