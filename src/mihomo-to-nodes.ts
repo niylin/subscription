@@ -190,7 +190,22 @@ function addTransport(outbound: any, proxy: any): void {
       path: proxy['http-opts']?.path || proxy.path,
     };
   }
+  if (network === 'xhttp') {
+    const opts = proxy['xhttp-opts'] || {};
+    outbound.transport = {
+      type: 'xhttp',
+      path: firstString(opts.path || proxy.path),
+      host: firstString(opts.headers?.Host || opts.headers?.host || opts.host || proxy.host),
+      mode: firstString(opts.mode),
+    };
+  }
   if (outbound.transport) clean(outbound.transport);
+}
+
+function firstString(value: any): string | undefined {
+  if (Array.isArray(value)) return firstString(value[0]);
+  if (value === undefined || value === null) return undefined;
+  return String(value) || undefined;
 }
 
 function numberOrUndefined(value: any): number | undefined {
